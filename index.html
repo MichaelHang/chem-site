@@ -277,6 +277,8 @@ select{width:100%;padding:11px 12px;border:1px solid var(--line);border-radius:1
       <div id="levelMapK" class="level-map"></div>
       <div class="level-group-title">实验专题</div>
       <div id="levelMapE" class="level-map"></div>
+      <div class="level-group-title">实战闯关</div>
+      <div id="levelMapX" class="level-map"></div>
     </div>
   </section>
 
@@ -581,10 +583,10 @@ let TIMED_DURATION = DUR_DEFAULT; /* 初始即默认时长，避免未走 render
 function buildBank(){
   const d = new Set(getArr(K.del));
   const b = {};
-  ['knowledge','experiment'].forEach(k=> b[k] = RAW_BANK[k].filter(q=>!d.has(q.id)));
+  ['knowledge','experiment','exam'].forEach(k=> b[k] = RAW_BANK[k].filter(q=>!d.has(q.id)));
   return b;
 }
-const MODULES = {knowledge:['必修一·基本概念','必修二','选择性必修1·反应原理','选择性必修2·物质结构与性质','选择性必修3·有机化学'], experiment:['必修一','必修二','选择性必修1','选择性必修2','选择性必修3']};
+const MODULES = {knowledge:['必修一·基本概念','必修二','选择性必修1·反应原理','选择性必修2·物质结构与性质','选择性必修3·有机化学'], experiment:['必修一','必修二','选择性必修1','选择性必修2','选择性必修3'], exam:['综合实战']};
 /* ===== 存储 ===== */
 const K = {records:'records', points:'points', levels:'levels', del:'wb_chem_deleted'};
 const MEM={}; // 应用数据内存存储；服务器为唯一数据源，刷新即从云端重新拉取
@@ -733,7 +735,7 @@ function balanceSeries(){
 /* ===== 关卡（按模块自动分组，顺序解锁） ===== */
 function buildLevels(){
   const lv=[];
-  [['knowledge',BANK.knowledge],['experiment',BANK.experiment]].forEach(([bank,src])=>{
+  [['knowledge',BANK.knowledge],['experiment',BANK.experiment],['exam',BANK.exam]].forEach(([bank,src])=>{
     const groups={};
     src.forEach(q=>{ (groups[q.module]=groups[q.module]||[]).push(q.id); });
     const order=MODULES[bank]||[];
@@ -793,9 +795,9 @@ function recordAnswer(bank, q, correct){
   return awarded;
 }
 /* ===== 段位（掌握度驱动：已掌握去重题数 / 总题数，随题库自动缩放） ===== */
-function totalQuestions(){ return (BANK.knowledge?BANK.knowledge.length:0)+(BANK.experiment?BANK.experiment.length:0); }
+function totalQuestions(){ return ['knowledge','experiment','exam'].reduce((n,b)=>n+(BANK[b]?BANK[b].length:0),0); }
 function masteredCount(){
-  const valid=new Set(); (BANK.knowledge||[]).forEach(q=>valid.add(q.id)); (BANK.experiment||[]).forEach(q=>valid.add(q.id));
+  const valid=new Set(); ['knowledge','experiment','exam'].forEach(b=>(BANK[b]||[]).forEach(q=>valid.add(q.id)));
   const s=new Set();
   getArr(ukey('records')).forEach(r=>{ if(r.correct && valid.has(r.qid)) s.add(r.qid); });
   return s.size;
@@ -809,7 +811,7 @@ function rankOf(){
 }
 
 /* ===== 出题 ===== */
-let SESSION_PLAYED = {knowledge:new Set(), experiment:new Set()};
+let SESSION_PLAYED = {knowledge:new Set(), experiment:new Set(), exam:new Set()};
 function pickQuestion(bank, moduleFilter, forcedQid){
   if(forcedQid){ const q=BANK[bank].find(x=>x.id===forcedQid); return q||null; }
   let pool = BANK[bank];
@@ -826,7 +828,7 @@ function renderQuiz(bank, q){
   SESSION_PLAYED[bank].add(q.id);
   const letters=['A','B','C','D'];
   box.innerHTML = `
-    <div class="quiz-meta">${esc(q.module)}${qTypeTag(q)}<span style="margin-left:6px;background:#f0f6ff;color:var(--primary);font-size:11px;padding:1px 7px;border-radius:20px;">${bank==='knowledge'?'知识点':'实验'}</span></div>
+    <div class="quiz-meta">${esc(q.module)}${qTypeTag(q)}<span style="margin-left:6px;background:#f0f6ff;color:var(--primary);font-size:11px;padding:1px 7px;border-radius:20px;">${bankLabel(bank)}</span></div>
     <div class="quiz-q">${esc(q.q)}</div>
     <div id="optList">
       ${q.options.map((o,i)=>`<div class="opt" data-i="${i}"><span class="mark">${letters[i]}</span><span>${esc(o)}</span></div>`).join('')}
@@ -859,7 +861,7 @@ function renderQuizResult(bank, q, chosen, correct){
   const box = document.getElementById('mineQuiz');
   const letters=['A','B','C','D'];
   box.innerHTML = `
-    <div class="quiz-meta">${esc(q.module)}${qTypeTag(q)}<span style="margin-left:6px;background:#f0f6ff;color:var(--primary);font-size:11px;padding:1px 7px;border-radius:20px;">${bank==='knowledge'?'知识点':'实验'}</span></div>
+    <div class="quiz-meta">${esc(q.module)}${qTypeTag(q)}<span style="margin-left:6px;background:#f0f6ff;color:var(--primary);font-size:11px;padding:1px 7px;border-radius:20px;">${bankLabel(bank)}</span></div>
     <div class="quiz-q">${esc(q.q)}</div>
     <div>
       ${q.options.map((o,i)=>{
@@ -920,7 +922,7 @@ function renderMineWrong(){
     const bq=BANK[r.bank].find(x=>x.id===qid); if(!bq) return '';
     return `<div class="wrong-item">
       <div class="w-title">${esc(bq.q)}</div>
-      <div class="w-meta"><span style="background:${r.bank==='knowledge'?'#eef5ff':'#fff3e6'};color:${r.bank==='knowledge'?'var(--primary)':'#f39c12'};font-size:11px;padding:1px 7px;border-radius:20px;margin-right:6px;">${r.bank==='knowledge'?'知识点':'实验'}</span>${esc(bq.module)}</div>
+      <div class="w-meta"><span style="background:${r.bank==='knowledge'?'#eef5ff':(r.bank==='exam'?'#e8f9f0':'#fff3e6')};color:${r.bank==='knowledge'?'var(--primary)':(r.bank==='exam'?'#27ae60':'#f39c12')};font-size:11px;padding:1px 7px;border-radius:20px;margin-right:6px;">${bankLabel(r.bank)}</span>${esc(bq.module)}</div>
       <div class="acts"><button class="act-do" data-review="${r.bank}" data-qid="${qid}">去练习</button></div>
     </div>`;
   }).join('')+
@@ -1082,12 +1084,20 @@ function renderTimedSetup(){
   setDur(TIMED_DURATION); /* 保留用户已选时长，不再被全局重渲染重置回默认值 */
 }
 function pickRandomAll(){
-  const all=[...(BANK.knowledge||[]), ...(BANK.experiment||[])];
+  const all=[...(BANK.knowledge||[]), ...(BANK.experiment||[]), ...(BANK.exam||[])];
   if(!all.length) return null;
-  let avail=all.filter(q=>!SESSION_PLAYED.knowledge.has(q.id)&&!SESSION_PLAYED.experiment.has(q.id));
-  if(!avail.length){ SESSION_PLAYED={knowledge:new Set(),experiment:new Set()}; avail=all; }
+  let avail=all.filter(q=>!SESSION_PLAYED.knowledge.has(q.id)&&!SESSION_PLAYED.experiment.has(q.id)&&!SESSION_PLAYED.exam.has(q.id));
+  if(!avail.length){ SESSION_PLAYED={knowledge:new Set(),experiment:new Set(),exam:new Set()}; avail=all; }
   return avail[Math.floor(Math.random()*avail.length)];
 }
+/* 题目所属题库（用于标签与计分归类） */
+function bankOfQ(q){
+  if((BANK.knowledge||[]).some(x=>x.id===q.id)) return 'knowledge';
+  if((BANK.exam||[]).some(x=>x.id===q.id)) return 'exam';
+  return 'experiment';
+}
+function bankLabel(b){ return b==='knowledge'?'知识点':(b==='exam'?'实战':'实验'); }
+function bankBadge(b){ return b==='knowledge'?'#eef5ff|var(--primary)':(b==='exam'?'#e8f9f0|#27ae60':'#fff3e6|#f39c12'); }
 function startTimed(dur){
   TIMED={duration:dur,endAt:Date.now()+dur*60000,count:0,correct:0,currentQ:null};
   document.getElementById('timedSetup').style.display='none';
@@ -1112,15 +1122,13 @@ function renderTimedQuestion(){
   const q=pickRandomAll();
   if(!q){ toast('题库为空'); endTimed(true); return; }
   TIMED.currentQ=q;
-  // 找出 q 所属 bank（knowledge 或 experiment）
-  let qBank='knowledge';
-  if((BANK.experiment||[]).some(x=>x.id===q.id)) qBank='experiment';
+  const qBank=bankOfQ(q);
   TIMED.currentBank=qBank;
   SESSION_PLAYED[qBank].add(q.id);
   const letters=['A','B','C','D'];
   const box=document.getElementById('timedQuiz');
   box.innerHTML=`
-    <div class="quiz-meta">${esc(q.module)}${qTypeTag(q)}<span style="margin-left:6px;background:#f0f6ff;color:var(--primary);font-size:11px;padding:1px 7px;border-radius:20px;">${qBank==='knowledge'?'知识点':'实验'}</span></div>
+    <div class="quiz-meta">${esc(q.module)}${qTypeTag(q)}<span style="margin-left:6px;background:#f0f6ff;color:var(--primary);font-size:11px;padding:1px 7px;border-radius:20px;">${bankLabel(qBank)}</span></div>
     <div class="quiz-q">${esc(q.q)}</div>
     <div id="optList">
       ${q.options.map((o,i)=>`<div class="opt" data-i="${i}"><span class="mark">${letters[i]}</span><span>${esc(o)}</span></div>`).join('')}
@@ -1267,7 +1275,7 @@ document.getElementById('btnClearAll').addEventListener('click',()=>{
   openModal('清空全部数据','此操作将删除所有练习记录、积分、奖励和复习队列，且无法恢复！确定要清空吗？',()=>{
     /* 清空当前用户的练习数据，但保留 K.del（已永久删除的题目，全局，永不恢复） */
     ['records','points','levels','timed'].forEach(b=>setArr(ukey(b),[])); syncUp();
-    SESSION_PLAYED={knowledge:new Set(),experiment:new Set()};
+    SESSION_PLAYED={knowledge:new Set(),experiment:new Set(),exam:new Set()};
     renderAll(); toast('已清空全部数据');
   });
 });
@@ -1275,8 +1283,8 @@ document.getElementById('btnClearAll').addEventListener('click',()=>{
 /* ===== 关卡答题 ===== */
 let LEVEL_CTX=null;
 function renderLevels(){
-  const map={knowledge:'levelMapK', experiment:'levelMapE'};
-  ['knowledge','experiment'].forEach(bank=>{
+  const map={knowledge:'levelMapK', experiment:'levelMapE', exam:'levelMapX'};
+  ['knowledge','experiment','exam'].forEach(bank=>{
     const box=document.getElementById(map[bank]); if(!box) return;
     const arr=LEVELS.filter(x=>x.bank===bank);
     box.innerHTML=arr.map(lv=>{

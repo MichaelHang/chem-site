@@ -6,6 +6,7 @@ import { readFileSync } from 'node:fs';
 const MODULES = {
   knowledge: ['必修一·基本概念', '必修二', '选择性必修1·反应原理', '选择性必修2·物质结构与性质', '选择性必修3·有机化学'],
   experiment: ['必修一', '必修二', '选择性必修1', '选择性必修2', '选择性必修3'],
+  exam: ['综合实战'],
 };
 
 const src = readFileSync(new URL('./bank.js', import.meta.url), 'utf8');
@@ -48,9 +49,13 @@ for (const [bank, qs] of Object.entries(RAW_BANK)) {
   }
   console.log(`${bank}: ${qs.length} 题`);
 }
-const kIds = new Set(RAW_BANK.knowledge.map(q => q.id));
-const cross = RAW_BANK.experiment.filter(q => kIds.has(q.id));
-if (cross.length) problems.push('跨库重复 id: ' + cross.map(q => q.id).join(','));
+const seenIds = new Map();
+for (const [bank, qs] of Object.entries(RAW_BANK)) {
+  for (const q of qs) {
+    if (seenIds.has(q.id)) problems.push(`跨库重复 id: ${q.id}（${seenIds.get(q.id)} 与 ${bank}）`);
+    seenIds.set(q.id, bank);
+  }
+}
 
 console.log(`共 ${total} 题`);
 if (problems.length) {
