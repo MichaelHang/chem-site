@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="utf-8"?>
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="108dp"
+    android:height="108dp"
+    android:viewportWidth="108"
+    android:viewportHeight="108">
+    <!-- 烧瓶剪影 -->
+    <path
+        android:fillColor="#FFFFFF"
+        android:pathData="M46,28h16v3h-3v14.5l14,29.5a6,6 0,0 1,-5.4 8.7h-27.2A6,6 0,0 1,35 75l14,-29.5V31h-3v-3zM44,64h20l5,10H39l5,-10z" />
+    <path
+        android:fillColor="#2B7DE9"
+        android:pathData="M44,64h20l3,6H41l3,-6z" />
+</vector>
