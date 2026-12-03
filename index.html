@@ -1,6 +1,8 @@
 <!DOCTYPE html>
 <html lang="zh-CN">
 <head>
+<script>window.__errs=[];window.addEventListener("error",function(e){window.__errs.push((e.message||"")+" @ "+(e.filename||"").split("/").pop()+":"+e.lineno+":"+e.colno);});window.addEventListener("unhandledrejection",function(e){window.__errs.push("rejection:"+((e.reason&&e.reason.message)||e.reason));});</script>
+
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
 <link rel="icon" type="image/svg+xml" href="favicon.svg">
@@ -740,9 +742,9 @@ function buildLevels(){
     src.forEach(q=>{ (groups[q.module]=groups[q.module]||[]).push(q.id); });
     const order=MODULES[bank]||[];
     // 按 MODULES 指定顺序生成关卡，跳过无题模块
-    order.forEach(mod=>{ if(groups[mod]&&groups[mod].length) lv.push({id:bank+'::'+mod,bank,module:mod,qids:groups[mod],pass:0.6}); });
+    order.forEach(mod=>{ if(groups[mod]&&groups[mod].length) lv.push({id:bank+'::'+mod,bank,module:mod,qids:groups[mod],pass:bank==='exam'?0.8:0.6}); });
     // 兜底：列出 MODULES 之外的模块（理论上不会发生）
-    Object.keys(groups).forEach(mod=>{ if(order.indexOf(mod)<0) lv.push({id:bank+'::'+mod,bank,module:mod,qids:groups[mod],pass:0.6}); });
+    Object.keys(groups).forEach(mod=>{ if(order.indexOf(mod)<0) lv.push({id:bank+'::'+mod,bank,module:mod,qids:groups[mod],pass:bank==='exam'?0.8:0.6}); });
   });
   return lv;
 }
