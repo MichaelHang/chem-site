@@ -6,7 +6,7 @@ import { readFileSync } from 'node:fs';
 const MODULES = {
   knowledge: ['必修一·基本概念', '必修二', '选择性必修1·反应原理', '选择性必修2·物质结构与性质', '选择性必修3·有机化学'],
   experiment: ['必修一', '必修二', '选择性必修1', '选择性必修2', '选择性必修3'],
-  exam: ['综合实战'],
+  exam: ['综合实战', '综合实战2'],
 };
 
 const src = readFileSync(new URL('./bank.js', import.meta.url), 'utf8');

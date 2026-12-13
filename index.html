@@ -588,7 +588,7 @@ function buildBank(){
   ['knowledge','experiment','exam'].forEach(k=> b[k] = RAW_BANK[k].filter(q=>!d.has(q.id)));
   return b;
 }
-const MODULES = {knowledge:['必修一·基本概念','必修二','选择性必修1·反应原理','选择性必修2·物质结构与性质','选择性必修3·有机化学'], experiment:['必修一','必修二','选择性必修1','选择性必修2','选择性必修3'], exam:['综合实战']};
+const MODULES = {knowledge:['必修一·基本概念','必修二','选择性必修1·反应原理','选择性必修2·物质结构与性质','选择性必修3·有机化学'], experiment:['必修一','必修二','选择性必修1','选择性必修2','选择性必修3'], exam:['综合实战', '综合实战2']};
 /* ===== 存储 ===== */
 const K = {records:'records', points:'points', levels:'levels', del:'wb_chem_deleted'};
 const MEM={}; // 应用数据内存存储；服务器为唯一数据源，刷新即从云端重新拉取
