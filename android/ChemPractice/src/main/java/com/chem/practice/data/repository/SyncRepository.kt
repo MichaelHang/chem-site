@@ -53,8 +53,8 @@ sealed class SyncResult {
  * 云端同步仓库。
  *
  * 契约：functions/api/sync.js 按 key 整包覆盖（last-write-wins），GET 返回 updated_at。
- * 冲突判定完全在客户端：服务端 updated_at 比基线新（远端变了）+ 本地 dirty 标记（本地变了）= 冲突，
- * 由 UI 提示用户二选一，App 不擅自覆盖任何一边。
+ * 冲突判定在客户端：任一侧没有数据都不构成冲突，直接以有数据的一方为准自动同步；
+ * 仅当两边都有数据、且远端已变化 + 本地有改动时，才由 UI 提示用户二选一。
  *
  * 已删除题目（deleted_questions）与网页版 K.del 一样是全局本地数据，不参与四键同步。
  */
@@ -78,11 +78,30 @@ class SyncRepository(
             is ApiResult.NetworkError -> return@withLock SyncResult.NetworkError
             is ApiResult.Success -> r.value.toSnapshot()
         }
-        if (remote.counts.isEmpty && !account.localDirty) {
-            // 两边都空，建立基线即可，无需写接口
-            account.lastSyncedAt = remote.updatedAt
-            account.localDirty = false
-            return@withLock SyncResult.NoChange
+        val local = localCounts()
+
+        // 空侧让位：任何一边没有数据都不构成冲突，直接以有数据的一方为准。
+        when {
+            local.isEmpty && remote.counts.isEmpty -> {
+                // 两边都空，建立基线即可，无需写接口
+                account.lastSyncedAt = remote.updatedAt
+                account.localDirty = false
+                return@withLock SyncResult.NoChange
+            }
+            local.isEmpty -> {
+                // 本机没有任何数据：以云端为准，不打扰用户
+                pullInternal(remote)
+                return@withLock SyncResult.Synced(SyncDirection.PULL)
+            }
+            remote.counts.isEmpty -> {
+                // 云端没有任何数据：以本机为准上传
+                val pushed = pushInternal()
+                return@withLock when (pushed) {
+                    is ApiResult.Success -> SyncResult.Synced(SyncDirection.PUSH)
+                    is ApiResult.HttpError -> SyncResult.Error(pushed.msg)
+                    is ApiResult.NetworkError -> SyncResult.NetworkError
+                }
+            }
         }
 
         val base = account.lastSyncedAt
@@ -91,7 +110,7 @@ class SyncRepository(
 
         when {
             remoteChanged && localChanged -> SyncResult.Conflict(
-                local = localCounts(), remote = remote.counts, remoteAt = remote.updatedAt,
+                local = local, remote = remote.counts, remoteAt = remote.updatedAt,
             )
             remoteChanged -> {
                 pullInternal(remote)

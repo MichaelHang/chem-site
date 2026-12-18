@@ -63,7 +63,7 @@ private fun AppRoot(vm: MainViewModel = viewModel()) {
     var timedActive by remember { mutableStateOf(false) }
     var timedDuration by remember { mutableIntStateOf(5) }
 
-    val allQuestions = remember(bank) { bank?.let { it.knowledge + it.experiment } ?: emptyList() }
+    val allQuestions = remember(bank) { bank?.let { it.knowledge + it.experiment + it.exam } ?: emptyList() }
 
     // 登录墙：未登录直接进登录页，无法跳过；登录成功后 account.username 更新，自动进入主界面。
     if (account.username == null) {

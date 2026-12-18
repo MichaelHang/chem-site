@@ -29,16 +29,16 @@ fun batchId(levelId: String, index: Int) = "$levelId#$index"
 
 fun buildLevels(bank: QuestionBankDto, moduleOrder: Map<String, List<String>>): List<Level> {
     val result = mutableListOf<Level>()
-    for ((bankKey, src) in listOf("knowledge" to bank.knowledge, "experiment" to bank.experiment)) {
+    for ((bankKey, src) in listOf("knowledge" to bank.knowledge, "experiment" to bank.experiment, "exam" to bank.exam)) {
         val groups = src.groupBy({ it.module }, { it.id })
         val order = moduleOrder[bankKey].orEmpty()
         order.forEach { mod ->
             val ids = groups[mod]
-            if (!ids.isNullOrEmpty()) result.add(Level("$bankKey::$mod", bankKey, mod, ids))
+            if (!ids.isNullOrEmpty()) result.add(Level("$bankKey::$mod", bankKey, mod, ids, pass = if (bankKey == "exam") 0.8 else PASS_RATE))
         }
         // 兜底：模块表之外的模块
         groups.forEach { (mod, ids) ->
-            if (mod !in order && ids.isNotEmpty()) result.add(Level("$bankKey::$mod", bankKey, mod, ids))
+            if (mod !in order && ids.isNotEmpty()) result.add(Level("$bankKey::$mod", bankKey, mod, ids, pass = if (bankKey == "exam") 0.8 else PASS_RATE))
         }
     }
     return result
@@ -117,7 +117,7 @@ fun finalizeBatch(
     if (!answeredAll) return null
     val total = batch.qids.size
     val rate = correct.toDouble() / total
-    val passed = rate >= PASS_RATE
+    val passed = rate >= batch.level.pass
     val prev = previous ?: LevelStateEntity(batch.id)
     val firstClear = !prev.cleared && passed
     return BatchOutcome(

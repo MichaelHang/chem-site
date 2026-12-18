@@ -31,6 +31,7 @@ class BankRepository(private val context: Context) {
             "选择性必修2·物质结构与性质", "选择性必修3·有机化学",
         ),
         "experiment" to listOf("必修一", "必修二", "选择性必修1", "选择性必修2", "选择性必修3"),
+        "exam" to listOf("综合实战", "综合实战2"),
     )
 
     suspend fun loadBank(): QuestionBankDto = withContext(Dispatchers.IO) {
@@ -57,7 +58,7 @@ class BankRepository(private val context: Context) {
 
     suspend fun allQuestions(): List<Question> {
         val bank = loadBank()
-        return bank.knowledge + bank.experiment
+        return bank.knowledge + bank.experiment + bank.exam
     }
 
     suspend fun questionById(id: String): Question? =

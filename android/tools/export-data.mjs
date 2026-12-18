@@ -41,7 +41,7 @@ const labels = JSON.parse(read('graph/kp-labels.json'));
 
 // ---- 1. 题库 ----
 let count = 0;
-for (const key of ['knowledge', 'experiment']) {
+for (const key of ['knowledge', 'experiment', 'exam']) {
   if (!Array.isArray(bank[key])) throw new Error(`RAW_BANK.${key} 不是数组`);
   count += bank[key].length;
 }
@@ -52,9 +52,11 @@ const questions = {
     total: count,
     knowledge: bank.knowledge.length,
     experiment: bank.experiment.length,
+    exam: (bank.exam || []).length,
   },
   knowledge: bank.knowledge,
   experiment: bank.experiment,
+  exam: bank.exam || [],
 };
 
 // ---- 2. 知识点卡片 ----

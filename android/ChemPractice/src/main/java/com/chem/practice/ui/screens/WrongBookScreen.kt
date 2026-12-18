@@ -85,7 +85,11 @@ private fun WrongItem(rec: AnswerRecordEntity, q: Question?, onReview: (String) 
         Text(q?.q ?: "[题目已删除]", fontWeight = FontWeight.Bold, fontSize = 14.sp)
         Spacer(Modifier.height(6.dp))
         Row {
-            Chip(if (rec.bank == "knowledge") "知识点" else "实验", if (rec.bank == "knowledge") Brand else Orange, if (rec.bank == "knowledge") Color(0xFFEEF5FF) else Color(0xFFFFF3E6))
+            Chip(
+                when (rec.bank) { "knowledge" -> "知识点"; "exam" -> "实战"; else -> "实验" },
+                when (rec.bank) { "knowledge" -> Brand; "exam" -> Color(0xFF27AE60); else -> Orange },
+                when (rec.bank) { "knowledge" -> Color(0xFFEEF5FF); "exam" -> Color(0xFFE8F9F0); else -> Color(0xFFFFF3E6) },
+            )
             Spacer(Modifier.width(6.dp))
             Text(q?.module ?: "", color = TextMuted, fontSize = 12.sp)
         }

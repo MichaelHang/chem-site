@@ -14,7 +14,12 @@ data class Question(
     val kp: List<String> = emptyList(),
     val type: String? = null,
 ) {
-    val isExperiment: Boolean get() = id.startsWith('e')
+    /** 题库归类：z 前缀=综合实战，e 前缀=实验，其余=知识点 */
+    val bank: String get() = when {
+        id.startsWith('z') -> "exam"
+        id.startsWith('e') -> "experiment"
+        else -> "knowledge"
+    }
 }
 
 @Serializable
@@ -22,6 +27,7 @@ data class QuestionBankDto(
     val meta: BankMeta? = null,
     val knowledge: List<Question> = emptyList(),
     val experiment: List<Question> = emptyList(),
+    val exam: List<Question> = emptyList(),
 )
 
 @Serializable
@@ -31,6 +37,7 @@ data class BankMeta(
     val total: Int = 0,
     val knowledge: Int = 0,
     val experiment: Int = 0,
+    val exam: Int = 0,
 )
 
 /** 知识点卡片：对应 graph.json 的 node（公式/表格字段均为可选） */

@@ -113,9 +113,9 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
     val homeStats: StateFlow<HomeStats> = combine(
         records, pointEntries, bank, balance,
     ) { recs, pts, b, bal ->
-        val validIds = b?.let { (it.knowledge + it.experiment).map { q -> q.id }.toSet() } ?: emptySet()
+        val validIds = b?.let { (it.knowledge + it.experiment + it.exam).map { q -> q.id }.toSet() } ?: emptySet()
         val mastered = recs.filter { it.correct && it.qid in validIds }.map { it.qid }.toSet().size
-        val total = b?.let { it.knowledge.size + it.experiment.size } ?: 0
+        val total = b?.let { it.knowledge.size + it.experiment.size + it.exam.size } ?: 0
         val rank = rankOf(mastered, total)
         val today = todayString()
         HomeStats(
@@ -239,6 +239,11 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
                     finishSync(syncRepo.push(), "账号无历史数据，已建立同步")
                     return
                 }
+                if (local.isEmpty) {
+                    // 本机没有任何数据：云端为准，不打扰用户
+                    finishSync(syncRepo.pull(r.value), "已从云端同步到本地")
+                    return
+                }
                 pendingRemote = r.value
                 _syncPrompt.value = SyncPrompt(
                     isFirstLogin = true, local = local, remote = remote, remoteAt = r.value.updatedAt,
@@ -334,7 +339,11 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
     // ---- 选题 ----
     private fun pickRandom(bankKey: String, module: String? = null, exclude: Set<String>): Question? {
         val b = bank.value ?: return null
-        var pool = if (bankKey == "knowledge") b.knowledge else b.experiment
+        var pool = when (bankKey) {
+            "knowledge" -> b.knowledge
+            "exam" -> b.exam
+            else -> b.experiment
+        }
         if (module != null) pool = pool.filter { it.module == module }
         var avail = pool.filterNot { it.id in exclude }
         if (avail.isEmpty()) avail = pool
@@ -354,7 +363,7 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
             val all = bankRepo.allQuestions()
             val q = all.firstOrNull { it.id == qid } ?: return@launch
             playedThisRound.add(q.id)
-            _session.value = QuizSession(bank = if (q.isExperiment) "experiment" else "knowledge", qids = listOf(q.id), title = "错题重练 · ${q.module}")
+            _session.value = QuizSession(bank = q.bank, qids = listOf(q.id), title = "错题重练 · ${q.module}")
         }
     }
 
@@ -371,7 +380,7 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
     fun currentQuestion(): Question? {
         val s = _session.value ?: return null
         val qid = s.qids.getOrNull(s.idx) ?: return null
-        return bank.value?.let { (it.knowledge + it.experiment).firstOrNull { q -> q.id == qid } }
+        return bank.value?.let { (it.knowledge + it.experiment + it.exam).firstOrNull { q -> q.id == qid } }
     }
 
     /** 提交答案 → 计分/错题/关卡结算，全部在此串行完成 */
@@ -487,12 +496,12 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
 
     private fun nextTimedQuestion() {
         val b = bank.value ?: return
-        val all = b.knowledge + b.experiment
+        val all = b.knowledge + b.experiment + b.exam
         var avail = all.filterNot { it.id in playedThisRound }
         if (avail.isEmpty()) { playedThisRound.clear(); avail = all }
         val q = avail.randomOrNull() ?: return
         timedCurrent = q
-        timedBank = if (q.isExperiment) "experiment" else "knowledge"
+        timedBank = q.bank
         playedThisRound.add(q.id)
     }
 

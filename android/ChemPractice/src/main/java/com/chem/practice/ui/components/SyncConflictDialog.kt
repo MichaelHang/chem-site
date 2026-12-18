@@ -16,7 +16,7 @@ import com.chem.practice.viewmodel.SyncPrompt
 private fun SyncCounts.describe(): String =
     "答题 $records 条 · 积分流水 $points 条 · 关卡 $levels 条 · 计时 $timed 条"
 
-/** 首次登录与多端冲突共用：方向永远由用户决定，必须二选一，不允许跳过。 */
+/** 仅在两边都有数据且互相不一致时出现（首次登录且本机有历史数据 / 多端冲突）：方向由用户二选一。 */
 @Composable
 fun SyncConflictDialog(
     prompt: SyncPrompt,

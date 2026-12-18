@@ -38,7 +38,13 @@ fun QuizScreen(
     onKpClick: (KpCard) -> Unit,
 ) {
     if (question == null) {
-        Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) { Text("题目未找到") }
+        Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
+            Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                Text("题目未找到")
+                Spacer(Modifier.height(12.dp))
+                Button(onClick = onClose) { Text("返回") }
+            }
+        }
         return
     }
     val answered = session.answers[session.idx]

@@ -72,11 +72,12 @@ fun HomeScreen(
             Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                 BrandButton("知识点练习", { onFreeQuiz("knowledge") }, Modifier.weight(1f))
                 BrandButton("实验练习", { onFreeQuiz("experiment") }, Modifier.weight(1f), containerColor = Orange)
+                BrandButton("实战练习", { onFreeQuiz("exam") }, Modifier.weight(1f), containerColor = Color(0xFF27AE60))
             }
         }
 
         // 关卡地图
-        for ((bankKey, title) in listOf("knowledge" to "知识点闯关", "experiment" to "实验闯关")) {
+        for ((bankKey, title) in listOf("knowledge" to "知识点闯关", "experiment" to "实验闯关", "exam" to "实战闯关")) {
             SectionCard {
                 Text(title, fontSize = 15.sp, fontWeight = FontWeight.Bold)
                 Spacer(Modifier.height(12.dp))
